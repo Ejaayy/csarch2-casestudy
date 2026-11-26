@@ -1,0 +1,554 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --base: #0b0b12;
+  --line: #32303e;
+  --text: #f2edf6;
+  --muted: #b4acbd;
+  --mint: #91f6d6;
+  --pixel: "Press Start 2P", monospace;
+  font-family: "Courier New", monospace;
+  color: var(--text);
+  background: var(--base);
+}
+body {
+  margin: 0;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  background: none;
+  color: inherit;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  font: inherit;
+}
+button:hover {
+  background: #272230;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+svg {
+  height: 18px;
+  width: 20px;
+}
+.shell {
+  min-height: 475px;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: 46px minmax(0, 1fr) 50px;
+  overflow: hidden;
+}
+header,
+footer {
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(16px, 3vw, 50px);
+  gap: 20px;
+  background: #0c0b13;
+}
+header {
+  border-bottom: 1px solid #484052;
+}
+.brand {
+  font: 10px var(--pixel);
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  letter-spacing: -0.3px;
+}
+.brand svg {
+  color: var(--mint);
+  height: 18px;
+  width: 20px;
+}
+.divider {
+  height: 17px;
+  width: 1px;
+  background: var(--line);
+}
+.course,
+.model,
+.status,
+.tools {
+  font-size: 12px;
+  letter-spacing: 1.1px;
+  font-weight: bold;
+}
+.course,
+.model {
+  color: var(--muted);
+}
+.tools {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+.tools button {
+  height: 33px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 11px;
+}
+.tools .expand {
+  width: 35px;
+  padding: 0;
+}
+.sound svg {
+  width: 16px;
+}
+.room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #100f20;
+}
+.world {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--center) 50%;
+  transition:
+    transform 0.48s cubic-bezier(0.45, 0, 0.6, 1),
+    filter 0.48s;
+}
+.scenery {
+  position: absolute;
+  inset: 0;
+  background: url("/art/arcade-room.webp") center/100% 100%;
+  filter: brightness(0.72) saturate(0.89);
+  image-rendering: pixelated;
+}
+.room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 -24px 44px -25px #030719;
+}
+.cabinet {
+  position: absolute;
+  display: block;
+  color: var(--accent);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.chassis {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 98%;
+  transition:
+    transform 0.19s ease,
+    filter 0.19s ease;
+}
+.machine {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  filter: brightness(0.83) saturate(0.87);
+  transition: filter 0.19s;
+}
+.cabinet.selected .chassis {
+  transform: scale(1.012);
+}
+.cabinet.selected .machine {
+  filter: brightness(1.04);
+}
+.cabinet.engaging .chassis {
+  transform: scale(1.045);
+}
+.cabinet:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: 5px;
+}
+.marquee {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  text-transform: uppercase;
+  container-type: size;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 14%, transparent),
+    transparent 70%
+  );
+}
+.marquee-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6cqw;
+  font: bold 4cqw/1 monospace;
+  letter-spacing: 0.15em;
+}
+.marquee-meta i {
+  width: 14cqw;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.38;
+}
+.marquee strong {
+  font: 5.9cqw/1.55 var(--pixel);
+  color: color-mix(in srgb, var(--accent) 82%, white);
+  text-shadow: 0 0 9px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.crt {
+  display: block;
+  position: absolute;
+  overflow: hidden;
+  border-radius: 5%;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    color-mix(in srgb, var(--accent) 13%, #06101c),
+    #061121 92%
+  );
+  box-shadow:
+    inset 0 0 8px #0009,
+    0 0 8px color-mix(in srgb, var(--accent) 24%, transparent);
+  transition: box-shadow 0.2s;
+}
+.crt:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 2px,
+    #01051530 2px 3px
+  );
+}
+.crt:before {
+  content: "";
+  position: absolute;
+  inset: -30% 0 100%;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--accent) 9%, transparent),
+    transparent
+  );
+  animation: sweep 7s linear infinite;
+}
+@keyframes sweep {
+  to {
+    transform: translateY(470%);
+  }
+}
+.diagnostic {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: currentColor;
+  font: bold 10px monospace;
+  letter-spacing: 0.6px;
+}
+.diagnostic .digits {
+  font: 28px var(--pixel);
+}
+.diagnostic .bit {
+  font: 12px var(--pixel);
+}
+.diagnostic .register {
+  font: 20px var(--pixel);
+}
+.diagnostic .trace,
+.diagnostic .rule {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  shape-rendering: crispEdges;
+}
+.diagnostic .rule {
+  opacity: 0.4;
+  stroke-width: 1;
+}
+.diagnostic .screen-status {
+  font: 8px var(--pixel);
+  letter-spacing: 0.6px;
+}
+.start-strip {
+  fill: var(--accent);
+  opacity: 0.92;
+}
+.selected .screen-status {
+  fill: #071624;
+}
+.selected .crt {
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--accent) 47%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.selected .pulse {
+  stroke: white;
+  stroke-dasharray: 5 68;
+  animation: bus 1.8s linear infinite;
+}
+@keyframes bus {
+  to {
+    stroke-dashoffset: -73;
+  }
+}
+.start-lamp {
+  position: absolute;
+  background: #c3ffcb;
+  box-shadow: 0 0 5px 3px #4cff9480;
+  opacity: 0.15;
+  animation: lamp 4s steps(2, end) infinite;
+}
+.selected .start-lamp {
+  animation-duration: 1.45s;
+}
+@keyframes lamp {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.engaging .crt {
+  filter: brightness(1.55);
+}
+.status i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+.hud-selector {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.hud-selector i {
+  width: 5px;
+  height: 10px;
+  background: #4a4255;
+  transform: skewX(-10deg);
+}
+.hud-selector .lit {
+  background: var(--accent);
+  box-shadow: 0 0 5px var(--accent);
+}
+
+.entering .world {
+  transform: scale(2.5);
+  filter: brightness(0.1);
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  gap: 10px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mint);
+  font-size: 11px;
+}
+.status i {
+  box-shadow: 0 0 8px #77ffca55;
+}
+.guide,
+.key-hint {
+  display: flex;
+  align-items: center;
+}
+.guide {
+  gap: 12px;
+}
+.guide svg {
+  color: #e1caee;
+  width: 14px;
+}
+.guide strong {
+  font: 9px var(--pixel);
+  letter-spacing: 0.4px;
+}
+.key-hint {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.key-hint kbd {
+  border: 1px solid #565061;
+  border-bottom-width: 2px;
+  color: #d6cfdf;
+  padding: 3px 5px;
+  font: 11px monospace;
+}
+.model b {
+  color: #605569;
+  margin: 0 4px;
+}
+.mobile-nav {
+  display: none;
+}
+.station {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(#090712bb, #090712ec),
+    url("/art/arcade-room.webp") center/cover;
+  overflow: auto;
+  padding: 25px;
+}
+.terminal {
+  max-width: 600px;
+  padding: clamp(24px, 5vw, 62px);
+  background: #100e1a;
+  border: 2px solid var(--accent);
+  box-shadow: 6px 6px #080710;
+  color: var(--text);
+}
+.terminal small {
+  color: var(--accent);
+  letter-spacing: 2px;
+}
+.terminal h1 {
+  font: clamp(18px, 2.4vw, 32px)/1.6 var(--pixel);
+}
+.terminal p {
+  line-height: 1.6;
+}
+.terminal a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: var(--accent);
+  color: #14101b;
+  font-weight: bold;
+}
+@media (min-aspect-ratio: 21/9) {
+  .room {
+    background: #0f0d19;
+  }
+  .world {
+    width: 200vh;
+    left: 50%;
+    margin-left: -100vh;
+  }
+}
+@media (max-width: 880px) {
+  .key-hint {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .shell {
+    grid-template-rows: 54px minmax(0, 1fr) 46px;
+    min-height: 530px;
+  }
+  header,
+  footer {
+    padding: 0 13px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 10px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 20px;
+  }
+  .course,
+  .divider,
+  .expand.expand,
+  .model,
+  .guide svg {
+    display: none;
+  }
+  .tools {
+    font-size: 11px;
+  }
+  .tools button {
+    height: 34px;
+  }
+  .status {
+    font-size: 9px;
+  }
+  .guide strong {
+    font-size: 8px;
+  }
+  .world {
+    width: min(320vw, 190svh);
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    translate: calc(0% - var(--center)) 0;
+    transition:
+      translate 0.32s ease,
+      transform 0.48s,
+      filter 0.48s;
+  }
+  .cabinet:not(.selected) {
+    visibility: hidden;
+  }
+  .mobile-nav {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1px 16px;
+    background: #11101bef;
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+  .mobile-nav button {
+    width: 45px;
+    height: 40px;
+    font-size: 26px;
+    border: 0;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .shell {
+    min-height: 310px;
+    grid-template-rows: 40px minmax(0, 1fr) 32px;
+  }
+
+  .guide strong {
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .entering .world {
+    transform: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

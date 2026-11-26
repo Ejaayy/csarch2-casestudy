@@ -1,1 +1,39 @@
-# csarch2-casestudy
+# Binary Arcade
+
+An interactive pixel-art arcade for De La Salle University's CSARCH2 Machine 1 project. Each physical cabinet opens a dedicated standby view for its assigned integer simulation.
+
+![Desktop arcade room](docs/screenshots/arcade-desktop.png)
+
+## Local development
+
+Use Node.js 22.12 or newer and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Run `npm run build` to type-check the TypeScript source and produce `dist/`. Use `npm run preview` to serve that build. All production artwork, fonts and audio run locally in the browser.
+
+## Controls
+
+Click or tap a cabinet to enter. Tab focuses cabinet links, Left and Right move between them, and Enter opens the focused station. On portrait phones and tablets, the controls below the room move between stations. The return link and browser Back restore cabinet focus. Sound starts muted. The header offers ambient sound and fullscreen where supported. Reduced-motion preferences disable CRT sweeps, camera pans and entry zooms.
+
+## Architecture
+
+- **Room and routing** — `src/main.tsx` composes the artwork, cabinet controls, status strip and station view. Hash routes support direct links, reloads and browser history on static hosts.
+- **Cabinet registry** — `src/cabinets.ts` binds each station's ID, course functionality label, route, accent, artwork, scene bounds, CRT bounds and standby description. The registry also defines each marquee, diagnostic mode and start lamp. Hotspot coordinates are relative to each cabinet. Edit this registry to change a cabinet.
+- **Interactive surfaces** — `src/components/ArcadeCabinet.tsx` uses native links over the room, independent artwork layers and clipped CRT overlays. CSS controls focus, lighting and selection feedback.
+- **Station interface** — `src/components/Station.tsx` receives a typed cabinet descriptor. A future simulator can mount here for its matching route. Inputs, result types and execution strategy can be defined independently when the computational work begins.
+- **Audio** — `src/components/AudioControl.tsx` synthesizes a low electrical hum with the Web Audio API after a user gesture. Muting closes the audio context.
+- **Design tokens and motion** — `src/style.css` contains the palette, type, HUD, responsive camera framing, transitions and reduced-motion rules. The project uses plain CSS for the scene's custom geometry and animations.
+
+## Artistic direction
+
+The room faces the player squarely, borrowing the reference's dark brick, recessed monitors, illuminated control decks and color reflected in the floor. Cyan, violet and rose identify the three physical stations. A compact wall sign leaves the three CRTs as the brightest functional surfaces. Their attract-mode examples show word encoding, a multiplier register bus and accumulator timing traces. Course labels sit inside the physical marquee lightboxes.
+
+The environment uses one master composition to keep the machines, brick courses and floor reflections registered. Masked cabinet sprites scale from their feet when highlighted. The marquee, CRT face and start lamp travel with each sprite. The active station carries an illuminated start strip, a faster lamp pulse and a matching three-position HUD indicator. HTML handles navigation and marquee lettering. The SVG readouts in `src/components/DiagnosticDisplay.tsx` use fixed sample data. Replacement cabinet art should fit its existing footprint. Moving machines to new positions also requires updating the underlying room plate and floor reflections.
+
+[Artwork manifest and generation brief](docs/artwork.md) · [Portrait screenshot](docs/screenshots/arcade-mobile.png)
+
+The supplied `projectspecs.md` was empty at initialization. The cabinet assignments and standby descriptions follow the Machine 1 requirements supplied in the project brief.
