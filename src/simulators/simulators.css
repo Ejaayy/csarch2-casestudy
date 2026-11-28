@@ -1,0 +1,205 @@
+/* Functional placeholder styling for the simulator screens.
+   Uses the tokens from src/style.css (--accent, --line, --muted, --pixel).
+   The design owner is expected to restyle this file freely: class names are
+   the only contract with the components. */
+
+.sim-terminal {
+  width: min(1040px, 100%);
+  max-width: none;
+  align-self: start;
+}
+.sim {
+  display: grid;
+  gap: 18px;
+  margin: 22px 0 8px;
+}
+.engine-status {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+.engine-status.failed,
+.sim-error {
+  color: #ff8b8b;
+}
+.sim-error {
+  margin: 0;
+}
+.sim-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.field input,
+.field select {
+  min-width: 0;
+  width: 170px;
+  padding: 10px;
+  background: #07060d;
+  color: var(--text);
+  border: 1px solid var(--line);
+  font: 15px "Courier New", monospace;
+}
+.field input:focus,
+.field select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.sim-form .run {
+  padding: 11px 18px;
+  background: var(--accent);
+  color: #14101b;
+  border: 0;
+  font: 10px/1.4 var(--pixel);
+}
+.sim-form .run:disabled {
+  opacity: 0.45;
+  cursor: progress;
+}
+code.bits {
+  font: bold 15px "Courier New", monospace;
+  color: color-mix(in srgb, var(--accent) 75%, white);
+  overflow-wrap: anywhere;
+}
+code.bits.big {
+  display: block;
+  font-size: 20px;
+  margin: 8px 0;
+}
+.encodings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.encoding {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: #0b0a13;
+}
+.encoding.ok {
+  border-color: var(--accent);
+}
+.encoding h2 {
+  margin: 0;
+  font: 9px/1.6 var(--pixel);
+}
+.encoding p {
+  margin: 6px 0;
+}
+.encoding small,
+.note {
+  color: var(--muted);
+}
+.summary {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.number-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+}
+.number-row dt {
+  color: var(--muted);
+}
+.number-row dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.number-row.strong dt {
+  color: var(--accent);
+  font-weight: bold;
+}
+.trace {
+  display: grid;
+  gap: 10px;
+}
+.trace-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.trace-controls button {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.trace-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.trace-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.trace-now {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: #0b0a13;
+}
+.trace-now small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.trace-scroll {
+  overflow-x: auto;
+  max-height: 46vh;
+  border: 1px solid var(--line);
+}
+.trace table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.trace th,
+.trace td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #211f2b;
+  text-align: left;
+  white-space: nowrap;
+}
+.trace th {
+  position: sticky;
+  top: 0;
+  background: #15121f;
+  color: var(--muted);
+}
+.trace tr {
+  cursor: pointer;
+}
+.trace tr.current {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.trace td.changed code {
+  color: color-mix(in srgb, var(--accent) 80%, white);
+  font-weight: bold;
+}
+@media (max-width: 600px) {
+  .number-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .field input,
+  .field select {
+    width: 100%;
+  }
+  .field {
+    flex: 1 1 140px;
+  }
+}
