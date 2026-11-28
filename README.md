@@ -15,6 +15,33 @@ npm run dev
 
 Open the local URL printed by Vite. Run `npm run build` to type-check the TypeScript source and produce `dist/`. Use `npm run preview` to serve that build. All production artwork, fonts and audio run locally in the browser.
 
+## Python engine
+
+```
+ browser form ──JSON──▶ src/python/bridge.ts ──▶ engine/api.py dispatch()
+                                                     │
+                       conversion.py / multiplication.py / division.py
+                                                     │
+ screen (result + TraceViewer) ◀──JSON── {"ok", "error", "result", "columns", "steps"}
+```
+
+1. A cabinet screen (`src/simulators/*Sim.tsx`) calls `runEngine("multiply", {...})`.
+2. `bridge.ts` loads Pyodide (CPython compiled to WebAssembly) once, copies `engine/*.py` into its virtual disk and calls `engine.api.dispatch(name, json_string)`.
+3. Python validates the input, runs the algorithm and returns one JSON string. Every number is a string, so 64-bit-and-larger values stay exact in JavaScript.
+4. The screen shows `result`, and `TraceViewer` plays back `steps` with Reset, Prev, Play/Pause, Next and Show all.
+
+Run the same code from a terminal (Python 3.12+ recommended; Pyodide runs 3.13):
+
+```sh
+python -m engine convert value=-5 bits=8
+python -m engine multiply multiplicand=13 multiplier=11 format=decimal bits=4
+python -m engine divide dividend=1011 divisor=11 format=binary bits=4
+python -m unittest -v            # all tests
+python -m unittest tests.test_division -v
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for who owns what and how to add an algorithm.
+
 ## Controls
 
 Click or tap a cabinet to enter. Tab focuses cabinet links, Left and Right move between them, and Enter opens the focused station. On portrait phones and tablets, the controls below the room move between stations. The return link and browser Back restore cabinet focus. Sound starts muted. The header offers ambient sound and fullscreen where supported. Reduced-motion preferences disable CRT sweeps, camera pans and entry zooms.
@@ -24,7 +51,8 @@ Click or tap a cabinet to enter. Tab focuses cabinet links, Left and Right move 
 - **Room and routing** — `src/main.tsx` composes the artwork, cabinet controls, status strip and station view. Hash routes support direct links, reloads and browser history on static hosts.
 - **Cabinet registry** — `src/cabinets.ts` binds each station's ID, course functionality label, route, accent, artwork, scene bounds, CRT bounds and standby description. The registry also defines each marquee, diagnostic mode and start lamp. Hotspot coordinates are relative to each cabinet. Edit this registry to change a cabinet.
 - **Interactive surfaces** — `src/components/ArcadeCabinet.tsx` uses native links over the room, independent artwork layers and clipped CRT overlays. CSS controls focus, lighting and selection feedback.
-- **Station interface** — `src/components/Station.tsx` receives a typed cabinet descriptor. A future simulator can mount here for its matching route. Inputs, result types and execution strategy can be defined independently when the computational work begins.
+- **Station interface** — `src/components/Station.tsx` receives a typed cabinet descriptor and mounts the matching simulator screen from `src/simulators/` (see `src/simulators/index.ts`).
+- **Python engine** — every calculation lives in `engine/` as plain Python (standard library only). The browser runs it with [Pyodide](https://pyodide.org), so the site stays static with no server. See [Python engine](#python-engine) below.
 - **Audio** — `src/components/AudioControl.tsx` synthesizes a low electrical hum with the Web Audio API after a user gesture. Muting closes the audio context.
 - **Design tokens and motion** — `src/style.css` contains the palette, type, HUD, responsive camera framing, transitions and reduced-motion rules. The project uses plain CSS for the scene's custom geometry and animations.
 
