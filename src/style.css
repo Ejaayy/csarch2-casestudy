@@ -404,41 +404,6 @@ footer {
 .mobile-nav {
   display: none;
 }
-.station {
-  display: grid;
-  place-items: center;
-  background:
-    linear-gradient(#090712bb, #090712ec),
-    url("/art/arcade-room.webp") center/cover;
-  overflow: auto;
-  padding: 25px;
-}
-.terminal {
-  max-width: 600px;
-  padding: clamp(24px, 5vw, 62px);
-  background: #100e1a;
-  border: 2px solid var(--accent);
-  box-shadow: 6px 6px #080710;
-  color: var(--text);
-}
-.terminal small {
-  color: var(--accent);
-  letter-spacing: 2px;
-}
-.terminal h1 {
-  font: clamp(18px, 2.4vw, 32px)/1.6 var(--pixel);
-}
-.terminal p {
-  line-height: 1.6;
-}
-.terminal a {
-  display: inline-block;
-  margin-top: 12px;
-  padding: 12px 16px;
-  background: var(--accent);
-  color: #14101b;
-  font-weight: bold;
-}
 @media (min-aspect-ratio: 21/9) {
   .room {
     background: #0f0d19;

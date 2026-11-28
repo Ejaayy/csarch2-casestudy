@@ -30,7 +30,7 @@ export const cabinets: Cabinet[] = [
     lightbox: [44, 23, 271, 55],
     lamp: [276, 347, 21, 9],
     description:
-      "This station is reserved for decimal-to-binary conversion with selectable data sizes and signed or unsigned output.",
+      "Encode a decimal integer in unsigned binary and signed two’s complement.",
   },
   {
     id: "02",
@@ -45,7 +45,7 @@ export const cabinets: Cabinet[] = [
     lightbox: [38, 23, 280, 55],
     lamp: [288, 347, 21, 9],
     description:
-      "This station is reserved for a step-by-step sequential circuit binary multiplier.",
+      "Trace the adds and shifts of a sequential circuit binary multiplier.",
   },
   {
     id: "03",
@@ -60,6 +60,6 @@ export const cabinets: Cabinet[] = [
     lightbox: [68, 23, 274, 55],
     lamp: [313, 347, 21, 9],
     description:
-      "This station is reserved for step-by-step non-restoring division with decimal or binary inputs.",
+      "Follow non-restoring division through the quotient and final remainder.",
   },
 ];

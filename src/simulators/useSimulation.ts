@@ -1,43 +1,52 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadEngine, runEngine } from "../python/bridge";
 import type { EngineResponse, Operations } from "../python/types";
 
 export type EngineState = "loading" | "ready" | "failed";
 
-/**
- * Everything a cabinet screen needs to talk to Python:
- *   const sim = useSimulation("multiply");
- *   sim.run({ multiplicand: "13", ... })   // calls engine/api.py
- *   sim.response                           // what Python returned (or undefined)
- */
 export function useSimulation<K extends keyof Operations>(name: K) {
   const [engine, setEngine] = useState<EngineState>("loading");
-  const [response, setResponse] = useState<EngineResponse<Operations[K]["result"]>>();
+  const [response, setResponse] =
+    useState<EngineResponse<Operations[K]["result"]>>();
+  const [runtimeError, setRuntimeError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const mounted = useRef(false);
 
   useEffect(() => {
-    let live = true;
+    mounted.current = true;
     loadEngine().then(
-      () => live && setEngine("ready"),
-      () => live && setEngine("failed"),
+      () => mounted.current && setEngine("ready"),
+      () => mounted.current && setEngine("failed"),
     );
     return () => {
-      live = false;
+      mounted.current = false;
     };
   }, []);
 
   async function run(input: Operations[K]["input"]) {
+    if (pending.current || engine !== "ready") return;
+    pending.current = true;
     setBusy(true);
+    setResponse(undefined);
+    setRuntimeError(undefined);
     try {
-      setResponse(await runEngine(name, input));
-      setEngine("ready");
+      // Give the cabinet a paint before synchronous CPython dispatch.
+      await new Promise<void>((done) => window.setTimeout(done, 32));
+      if (!mounted.current) return;
+      const next = await runEngine(name, input);
+      if (mounted.current) setResponse(next);
     } catch (error) {
       console.error(error);
-      setEngine("failed");
+      if (mounted.current)
+        setRuntimeError(
+          "The Python request failed. Run the calculation again.",
+        );
     } finally {
-      setBusy(false);
+      pending.current = false;
+      if (mounted.current) setBusy(false);
     }
   }
 
-  return { engine, response, busy, run };
+  return { engine, response, runtimeError, busy, run };
 }
