@@ -12,6 +12,7 @@ const readRoute = () => cabinets.find((c) => "#" + c.route === location.hash);
 function App() {
   const [station, setStation] = useState(readRoute);
   const [entering, setEntering] = useState<Cabinet>();
+  const [returning, setReturning] = useState(false);
   const [active, setActive] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -21,6 +22,7 @@ function App() {
       window.clearTimeout(timer.current);
       const next = readRoute();
       if (!next && last.current) {
+        setReturning(true);
         const returning = last.current;
         setActive(cabinets.indexOf(returning));
         requestAnimationFrame(() =>
@@ -114,10 +116,10 @@ function App() {
         </div>
       </header>
       {station ? (
-        <Station cabinet={station} />
+        <Station key={station.id} cabinet={station} />
       ) : (
         <section
-          className={"room" + (entering ? " entering" : "")}
+          className={"room" + (entering ? " entering" : returning ? " returning" : "")}
           aria-label="Binary Arcade cabinet selection"
           style={
             {

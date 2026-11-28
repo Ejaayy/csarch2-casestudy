@@ -1,17 +1,26 @@
-// Plays back the step-by-step solution returned by Python.
-// Works for any cabinet: it only reads `columns` and `steps` (see engine/common.py Trace).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Step } from "../python/types";
-import { groupBits } from "./shared";
+import { BinaryValue } from "./shared";
 
 const STEP_MS = 900;
+const EMPTY: Step[] = [];
 
-export function TraceViewer({ columns, steps }: { columns: string[]; steps: Step[] }) {
+export function TraceViewer({
+  columns = [],
+  steps = EMPTY,
+  complete,
+}: {
+  columns?: string[];
+  steps?: Step[];
+  complete?: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLTableRowElement>(null);
   const last = steps.length - 1;
+  const current = steps[index];
 
-  // New solution -> start from the first step.
   useEffect(() => {
     setIndex(0);
     setPlaying(false);
@@ -23,67 +32,154 @@ export function TraceViewer({ columns, steps }: { columns: string[]; steps: Step
       setPlaying(false);
       return;
     }
-    const timer = window.setTimeout(() => setIndex((i) => i + 1), STEP_MS);
+    const timer = window.setTimeout(() => setIndex(index + 1), STEP_MS);
     return () => window.clearTimeout(timer);
   }, [playing, index, last]);
 
-  if (!steps.length) return null;
-  const current = steps[index];
+  useEffect(() => {
+    // Track the current row inside the table, without scrolling the page.
+    const box = viewport.current;
+    if (box && row.current) {
+      const delta =
+        row.current.getBoundingClientRect().bottom -
+        box.getBoundingClientRect().bottom;
+      if (delta > 0) box.scrollTop += delta + 2;
+    }
+  }, [index]);
+
+  function seek(position: number) {
+    setPlaying(false);
+    setIndex(position);
+  }
 
   return (
-    <section className="trace" aria-label="Step-by-step solution">
-      <div className="trace-controls">
-        <button onClick={() => (setPlaying(false), setIndex(0))} disabled={index === 0}>
-          ⏮ Reset
-        </button>
-        <button onClick={() => (setPlaying(false), setIndex(index - 1))} disabled={index === 0}>
-          ◀ Prev
-        </button>
-        <button onClick={() => setPlaying(!playing)} disabled={index === last && !playing}>
-          {playing ? "❚❚ Pause" : "▶ Play"}
-        </button>
-        <button onClick={() => (setPlaying(false), setIndex(index + 1))} disabled={index === last}>
-          Next ▶
-        </button>
-        <button onClick={() => (setPlaying(false), setIndex(last))} disabled={index === last}>
-          Show all ⏭
-        </button>
+    <section className="trace" aria-labelledby="trace-title">
+      <div className="panel-title">
+        <h2 id="trace-title">Execution trace</h2>
         <span className="trace-count" aria-live="polite">
-          Step {index + 1} / {steps.length}
+          {current ? `Step ${index + 1} / ${steps.length}` : "0 steps"}
         </span>
       </div>
-
-      <p className="trace-now">
-        <b>{current.title}:</b> {current.action}
-        {current.note && <small>{current.note}</small>}
-      </p>
-
-      <div className="trace-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Step</th>
-              {columns.map((c) => (
-                <th key={c}>{c}</th>
-              ))}
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {steps.slice(0, index + 1).map((step, i) => (
-              <tr key={i} className={i === index ? "current" : undefined} onClick={() => setIndex(i)}>
-                <td>{step.title}</td>
+      <div className="trace-body">
+        {current ? (
+          <>
+            <div className="trace-now" aria-live="polite">
+              <strong>{current.title}</strong>
+              <p>{current.action}</p>
+              {current.note && <small>{current.note}</small>}
+            </div>
+            {columns.length > 0 && (
+              <dl className="registers" aria-label="Current registers">
                 {columns.map((c) => (
-                  <td key={c} className={step.highlight.includes(c) ? "changed" : undefined}>
-                    <code>{groupBits(step.registers[c] ?? "")}</code>
-                  </td>
+                  <div
+                    key={c}
+                    className={current.highlight.includes(c) ? "changed" : ""}
+                  >
+                    <dt>
+                      {c}{" "}
+                      {current.highlight.includes(c) && <small>changed</small>}
+                    </dt>
+                    <dd>
+                      <BinaryValue value={current.registers[c] ?? ""} cells />
+                    </dd>
+                  </div>
                 ))}
-                <td>{step.action}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              </dl>
+            )}
+          </>
+        ) : (
+          <p className="trace-idle">
+            {complete
+              ? "Python returned no execution steps for this result."
+              : "Playback becomes available when Python returns execution steps."}
+          </p>
+        )}
+        <div className="trace-controls" role="group" aria-label="Playback">
+          <button
+            onClick={() => seek(0)}
+            disabled={!current || (index === 0 && !playing)}
+          >
+            Reset
+          </button>
+          <button
+            onClick={() => seek(index - 1)}
+            disabled={!current || index === 0}
+          >
+            Previous
+          </button>
+          <button
+            onClick={() => setPlaying(!playing)}
+            disabled={!current || index >= last}
+          >
+            {playing ? "Ⅱ Pause" : "▶ Play"}
+          </button>
+          <button
+            onClick={() => seek(index + 1)}
+            disabled={!current || index >= last}
+          >
+            Next
+          </button>
+          <button
+            onClick={() => seek(last)}
+            disabled={!current || index >= last}
+          >
+            Show all steps
+          </button>
+        </div>
       </div>
+      {current && (
+        <div
+          ref={viewport}
+          className="trace-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label="Step-by-step solution table"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Step</th>
+                {columns.map((c) => (
+                  <th scope="col" key={c}>
+                    {c}
+                  </th>
+                ))}
+                <th scope="col">Operation</th>
+              </tr>
+            </thead>
+            <tbody>
+              {steps.slice(0, index + 1).map((step, i) => (
+                <tr
+                  key={i}
+                  ref={i === index ? row : undefined}
+                  className={i === index ? "current" : undefined}
+                >
+                  <th scope="row">
+                    <button
+                      aria-current={i === index ? "step" : undefined}
+                      onClick={() => seek(i)}
+                    >
+                      {i + 1}. {step.title}
+                    </button>
+                  </th>
+                  {columns.map((c) => (
+                    <td
+                      key={c}
+                      className={step.highlight.includes(c) ? "changed" : ""}
+                    >
+                      {step.highlight.includes(c) && (
+                        <span className="sr-only">Changed. </span>
+                      )}
+                      <BinaryValue value={step.registers[c] ?? ""} />
+                    </td>
+                  ))}
+                  <td>{step.action}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
