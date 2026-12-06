@@ -4,6 +4,12 @@ An interactive pixel-art arcade for De La Salle University's CSARCH2 Machine 1 p
 
 ![Desktop arcade room](docs/screenshots/arcade-desktop.png)
 
+## Deployment Link
+www.https://csarch2-casestudy.vercel.app
+
+## Youtube Demo Video
+https://youtu.be/fETzrNyqBaw
+
 ## Local development
 
 Use Node.js 22.12 or newer and npm.
@@ -132,14 +138,3 @@ The room faces the player squarely, borrowing the reference's dark brick, recess
 The environment uses one master composition to keep the machines, brick courses and floor reflections registered. Masked cabinet sprites scale from their feet when highlighted. The marquee, CRT face and start lamp travel with each sprite. The active station carries an illuminated start strip, a faster lamp pulse and a matching three-position HUD indicator. HTML handles navigation and marquee lettering. The SVG readouts in `src/components/DiagnosticDisplay.tsx` use fixed sample data. Replacement cabinet art should fit its existing footprint. Moving machines to new positions also requires updating the underlying room plate and floor reflections.
 
 [Artwork manifest and generation brief](docs/artwork.md) · [Portrait screenshot](docs/screenshots/arcade-mobile.png)
-
-## Deployment
-
-The static deployment target is Vercel. The checked-in configuration selects Vite, runs `npm run build` and serves `dist/`. Vite embeds the Python source modules in the application bundle. On first cabinet entry the browser downloads Pyodide 0.28.3 from jsDelivr and mounts the bundled modules into its virtual filesystem.
-
-1. Commit the reviewed Role 01 changes on the feature branch. Open a pull request and follow the repository's review process.
-2. In Vercel, choose **Add New → Project**, import the GitHub repository and select its root directory. Use Node.js 22.12 or later and the checked-in build settings. Deploy the reviewed revision.
-3. Open the deployment URL in a fresh browser session. Enter each cabinet, wait for **Python ready** and submit an invalid operand to verify Python dispatch. Refresh each of `/#/integer-conversion`, `/#/binary-multiplication` and `/#/binary-division`.
-4. Set the verified production URL as the GitHub repository's **About → Website**. After the cabinet owners deliver the algorithms, run the acceptance suite again and verify the numeric results on that URL before academic submission.
-
-[Role 01 integration notes and development screenshots](docs/role-01-integration.md) · [Vercel's Vite deployment guide](https://vercel.com/docs/frameworks/frontend/vite)
