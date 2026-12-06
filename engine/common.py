@@ -95,8 +95,8 @@ def parse_operand(raw: object, fmt: str) -> int | str:
 class Trace:
     """Collects the step-by-step solution the website plays back.
 
-        trace = Trace(columns=["C", "A", "Q", "M"])
-        trace.add("Initialize", "description of what happened", {"C": "0", "A": "0000", ...})
+        trace = Trace(columns=["A", "Q", "Q-1", "M"])
+        trace.add("Initialize", "description of what happened", {"A": "0000", "Q": "1101", ...})
         trace.add("Cycle 1", "...", {...}, highlight=["A"])
         return success(result, trace)
 

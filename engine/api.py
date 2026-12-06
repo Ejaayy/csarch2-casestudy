@@ -2,7 +2,7 @@
 
 The browser (src/python/bridge.ts) calls exactly one function here:
 
-    dispatch("multiply", '{"multiplicand": "13", "multiplier": "11", "format": "decimal", "bits": "4"}')
+    dispatch("multiply", '{"multiplicand": "5", "multiplier": "-3", "format": "decimal", "bits": "4"}')
 
 and gets back one JSON string, which the website parses and draws. Text in,
 text out: no Pyodide objects, no shared memory, nothing magic. You can call the

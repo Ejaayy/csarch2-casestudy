@@ -1,7 +1,7 @@
 """Run the engine from a terminal, exactly as the website would.
 
     python -m engine convert value=-5 bits=8
-    python -m engine multiply multiplicand=13 multiplier=11 format=decimal bits=4
+    python -m engine multiply multiplicand=5 multiplier=-3 format=decimal bits=4
     python -m engine divide dividend=1011 divisor=0011 format=binary bits=4
 
 Prints the same JSON the browser receives, plus a readable step table.

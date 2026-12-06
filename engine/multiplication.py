@@ -1,4 +1,4 @@
-"""Cabinet 02: sequential circuit binary multiplier.
+"""Cabinet 02: sequential circuit binary multiplier (signed, with Q-1).
 
 Owner: Cabinet 02.   Done when: python -m unittest tests.test_multiplication passes.
 
@@ -7,19 +7,22 @@ Spec (Machine 1, item 2)
           and a data size n (bits)
   Output: the step-by-step solution and the final result
 
-Hand-solved example to check your trace against (n = 4, 13 x 11):
-     C A    Q     action
-     0 0000 1011  initialize
-     0 1101 1011  cycle 1: Q0=1, add
-     0 0110 1101  cycle 1: shift
-     1 0011 1101  cycle 2: Q0=1, add
-     0 1001 1110  cycle 2: shift
-     0 1001 1110  cycle 3: Q0=0, no add
-     0 0100 1111  cycle 3: shift
-     1 0001 1111  cycle 4: Q0=1, add
-     0 1000 1111  cycle 4: shift      -> product 1000 1111 = 143
+Team decision D2: operands are SIGNED (two's complement). Registers are
+A, Q, Q-1 and M; there is no C register.
 
-run() only reads the input and checks its syntax. Everything else is yours.
+Example to check :
+     A    Q    Q-1  M     action
+     0000 1101 0    0101  initialize
+     1011 1101 0          cycle 1: Q0 Q-1 = 10, A - M
+     1101 1110 1          cycle 1: shift
+     0010 1110 1          cycle 2: Q0 Q-1 = 01, A + M
+     0001 0111 0          cycle 2: shift
+     1100 0111 0          cycle 3: Q0 Q-1 = 10, A - M
+     1110 0011 1          cycle 3: shift
+     1110 0011 1          cycle 4: Q0 Q-1 = 11, no operation
+     1111 0001 1          cycle 4: shift   -> product 1111 0001 = -15
+
+run() only reads the input and checks its syntax
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from .common import MAX_BITS, MIN_BITS, EngineError, Trace, parse_bits, parse_op
 
 
 def run(payload: dict) -> dict:
-    """Website input: {"multiplicand": "13", "multiplier": "11", "format": "decimal", "bits": "4"}."""
+    """Website input: {"multiplicand": "5", "multiplier": "-3", "format": "decimal", "bits": "4"}."""
     bits = parse_bits(payload.get("bits", ""))
     fmt = payload.get("format", "decimal")
     multiplicand = parse_operand(payload.get("multiplicand", ""), fmt)
@@ -40,22 +43,30 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
     """Return success(result, trace).
 
     Operands: an int when fmt == "decimal", a string of 0/1 digits when
-    fmt == "binary". Converting them to n-bit registers and checking that they
-    fit is your job. Raise EngineError("<friendly message>") for invalid operands.
-    Negative operands: see team decision D2.
+    fmt == "binary". Raise EngineError("<friendly message>") for invalid operands.
+
+    Operands are signed:
+      * decimal operands must fit in n-bit two's complement:
+        -2^(n-1) to 2^(n-1) - 1  (e.g. -8 to 7 for n = 4)
+      * binary operands are read as n-bit two's complement ("1101" at 4 bits
+        is -3). Shorter input is padded with 0s on the left, so "101" at
+        4 bits is 0101 = +5. Input longer than n bits is an error.
+      * every pair in range must give the right product, including the most
+        negative multiplicand (e.g. -8 x -8 = 64 at 4 bits).
 
     Required result format:
 
         {
           "bits": <n as an int>,
-          "multiplicand": {"decimal": "<str>", "binary": "<n-bit 0/1 string>"},
-          "multiplier":   {"decimal": "<str>", "binary": "<n-bit 0/1 string>"},
-          "product":      {"decimal": "<str>", "binary": "<2n-bit 0/1 string>"}
+          "multiplicand": {"decimal": "<signed str>", "binary": "<n-bit two's complement>"},
+          "multiplier":   {"decimal": "<signed str>", "binary": "<n-bit two's complement>"},
+          "product":      {"decimal": "<signed str>", "binary": "<2n-bit two's complement>"}
         }
 
-    Required trace: Trace(columns=["C", "A", "Q", "M"]) with one row per line of
-    the example above: initialize, then for each cycle the add/no-add row and
-    the shift row (1 + 2n rows). Register cells are 0/1 strings with no spaces.
+    Required trace: Trace(columns=["A", "Q", "Q-1", "M"]) with one row per line
+    of the example above: initialize, then for each cycle the add/subtract/
+    no-operation row and the shift row (1 + 2n rows). Register cells are 0/1
+    strings with no spaces; "Q-1" is a single "0" or "1".
     """
     if not isinstance(bits, int) or isinstance(bits, bool) or not MIN_BITS <= bits <= MAX_BITS:
         raise EngineError(f"Data size must be between {MIN_BITS} and {MAX_BITS} bits.")
