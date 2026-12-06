@@ -43,6 +43,74 @@ python -m unittest tests.test_division -v
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for who owns what and how to add an algorithm.
 
+## Test cases
+
+Screenshots are in `docs/test-cases/`. Each case links the result screen and, where there is one, the execution trace. Expected values were checked against `python -m engine`.
+
+### Integer conversion (Cabinet 01)
+
+Each input is shown as unsigned binary and as signed two's complement.
+
+| # | Case | Input | Expected | Screenshots |
+|---|---|---|---|---|
+| 1 | Positive | 5, 8 bits | unsigned `00000101`, signed `00000101` | [result](docs/test-cases/conversion/5_8bits.png) · [trace](docs/test-cases/conversion/5_8bits_trace.png) |
+| 2 | Negative | -5, 8 bits | unsigned out of range, signed `11111011` | [result](docs/test-cases/conversion/-5_8bits.png) · [trace](docs/test-cases/conversion/-5_8bits_trace.png) |
+| 3 | Zero | 0, 8 bits | unsigned `00000000`, signed `00000000` | [result](docs/test-cases/conversion/0_8bits.png) · [trace](docs/test-cases/conversion/0_8bits_trace.png) |
+| 4 | Unsigned max | 255, 8 bits | unsigned `11111111`, signed out of range (-128 to 127) | [result](docs/test-cases/conversion/255_8bits.png) · [trace](docs/test-cases/conversion/255_8bits_trace.png) |
+| 5 | Signed min | -128, 8 bits | unsigned out of range, signed `10000000` | [result](docs/test-cases/conversion/-128_8bits.png) · [trace](docs/test-cases/conversion/-128_8bits_trace.png) |
+| 6 | Smallest size, unsigned max | 3, 2 bits | unsigned `11`, signed out of range (-2 to 1) | [result](docs/test-cases/conversion/3_2bits.png) · [trace](docs/test-cases/conversion/3_2bits_trace.png) |
+| 7 | Smallest size, signed min | -2, 2 bits | unsigned out of range, signed `10` | [result](docs/test-cases/conversion/-2_2bits.png) · [trace](docs/test-cases/conversion/-2_2bits_trace.png) |
+| 8 | 64-bit unsigned max | 18446744073709551615, 64 bits | unsigned: 64 ones, signed out of range | [result](docs/test-cases/conversion/18446744073709551615_64bits.png) · [trace](docs/test-cases/conversion/18446744073709551615_64bits_trace.png) |
+| 9 | 64-bit signed min | -9223372036854775808, 64 bits | unsigned out of range, signed: `1` then 63 zeros | [result](docs/test-cases/conversion/-9223372036854775808_64bits.png) · [trace](docs/test-cases/conversion/-9223372036854775808_64bits_trace.png) |
+| 10 | Beyond 64 bits | -1, 128 bits | unsigned out of range, signed: 128 ones | [result](docs/test-cases/conversion/-1_128bits.png) · [trace](docs/test-cases/conversion/-1_128bits_trace.png) |
+| 11 | Too large for both | 367, 8 bits | out of range for unsigned and signed | [result](docs/test-cases/conversion/367_8bits.png) |
+| 12 | Too small for both | -367, 8 bits | out of range for unsigned and signed | [result](docs/test-cases/conversion/-367_8bits.png) |
+| 13 | Not a whole number | 1.5, 128 bits | "'1.5' is not a whole decimal number." | [result](docs/test-cases/conversion/1.5_128bits.png) |
+| 14 | Data size too small | 1, 1 bit | "Data size must be between 2 and 1024 bits." | [result](docs/test-cases/conversion/1_1bits.png) |
+
+### Sequential circuit binary multiplier (Cabinet 02)
+
+Operands are signed. The product is 2n bits and the trace has 1 + 2n steps.
+
+| # | Case | Input | Expected | Screenshots |
+|---|---|---|---|---|
+| 1 | Positive × negative | 5 × -3, 4 bits | -15, `11110001` | [result](docs/test-cases/multiplication/5-neg3-bits4.png) · [trace](docs/test-cases/multiplication/5-neg3-bits4-trace.png) |
+| 2 | Both positive | 6 × 5, 4 bits | 30, `00011110` | [result](docs/test-cases/multiplication/6-5-bits4.png) · [trace](docs/test-cases/multiplication/6-5-bits4-trace.png) |
+| 3 | Both negative | -5 × -3, 4 bits | 15, `00001111` | [result](docs/test-cases/multiplication/neg5-neg3-bits4.png) · [trace](docs/test-cases/multiplication/neg5-neg3-bits4-trace.png) |
+| 4 | Zero operand | 0 × -7, 4 bits | 0, `00000000` | [result](docs/test-cases/multiplication/0-neg7-bits4.png) · [trace](docs/test-cases/multiplication/0-neg7-bits4-trace.png) |
+| 5 | Largest positive | 7 × 7, 4 bits | 49, `00110001` | [result](docs/test-cases/multiplication/7-7-bits4.png) · [trace](docs/test-cases/multiplication/7-7-bits4-trace.png) |
+| 6 | Most negative multiplier | 7 × -8, 4 bits | -56, `11001000` | [result](docs/test-cases/multiplication/7-neg8-bits4.png) · [trace](docs/test-cases/multiplication/7-neg8-bits4-trace.png) |
+| 7 | Negative × positive | -7 × 7, 4 bits | -49, `11001111` | [result](docs/test-cases/multiplication/neg7-7-bits4.png) · [trace](docs/test-cases/multiplication/neg7-7-bits4-trace.png) |
+| 8 | Both negative, most negative multiplier | -7 × -8, 4 bits | 56, `00111000` | [result](docs/test-cases/multiplication/neg7-neg8-bits4.png) · [trace](docs/test-cases/multiplication/neg7-neg8-bits4-trace.png) |
+| 9 | Smallest size | -1 × -1, 2 bits | 1, `0001` | [result](docs/test-cases/multiplication/neg1-neg1-bits2.png) · [trace](docs/test-cases/multiplication/neg1-neg1-bits2-trace.png) |
+| 10 | 8-bit | 100 × -75, 8 bits | -7500, `1110001010110100` | [result](docs/test-cases/multiplication/100-neg75-bits8.png) · [trace](docs/test-cases/multiplication/100-neg75-bits8-trace.png) |
+| 11 | Binary input | `0101` × `0011`, 4 bits | 15, `00001111` | [result](docs/test-cases/multiplication/bin5-bin3-bits4.png) · [trace](docs/test-cases/multiplication/bin5-bin3-bits4-trace.png) |
+| 12 | 64-bit extremes | 9223372036854775807 × -9223372036854775808, 64 bits | -85070591730234615856620279821087277056 | [result](docs/test-cases/multiplication/9223372036854775807-neg9223372036854775808-bits64.png) · [trace](docs/test-cases/multiplication/9223372036854775807-neg9223372036854775808-bits64-trace.png) |
+| 13 | Beyond 64 bits | -1 × -1, 128 bits | 1 | [result](docs/test-cases/multiplication/neg1-neg1-bits128.png) · [trace](docs/test-cases/multiplication/neg1-neg1-bits128-trace.png) |
+| 14 | Out of range | 8 × 1, 4 bits | "Multiplicand must be between -8 and 7 for 4 bits." | [result](docs/test-cases/multiplication/8-1-out-of-range.png) |
+| 15 | Binary too long | `10101` × `1`, 4 bits | "Multiplicand is longer than 4 bits." | [result](docs/test-cases/multiplication/10101-1-bin-too-long.png) |
+| 16 | Not binary | `1231a`, binary, 4 bits | "'1231a' is not a binary number (use only 0 and 1)." | [result](docs/test-cases/multiplication/bad-input.png) |
+
+### Non-restoring division (Cabinet 03)
+
+Operands are unsigned. A and M are n + 1 bits, so A:Q is 2n + 1 bits. The trace has 1 + 2n steps, plus one if the final correction runs.
+
+| # | Case | Input | Expected | Screenshots |
+|---|---|---|---|---|
+| 1 | Basic | 11 ÷ 3, 4 bits | Q `0011` (3), R `00010` (2), no correction | [result](docs/test-cases/division/11-3_4bits.png) · [trace](docs/test-cases/division/11-3_4bits_trace.png) |
+| 2 | Binary input | `1011` ÷ `11`, 4 bits | Q `0011` (3), R `00010` (2), no correction | [result](docs/test-cases/division/bin-11-3_4bits.png) · [trace](docs/test-cases/division/bin-11-3_4bits_trace.png) |
+| 3 | Correction runs | 11 ÷ 4, 4 bits | Q `0010` (2), R `00011` (3), corrected | [result](docs/test-cases/division/11-4_4bits.png) · [trace](docs/test-cases/division/11-4_4bits_trace.png) |
+| 4 | Dividend < divisor | 3 ÷ 4, 4 bits | Q `0000` (0), R `00011` (3), corrected | [result](docs/test-cases/division/3-4_4bits.png) · [trace](docs/test-cases/division/3-4_4bits_trace.png) |
+| 5 | Small values | 3 ÷ 2, 4 bits | Q `0001` (1), R `00001` (1), no correction | [result](docs/test-cases/division/3-2_4bits.png) · [trace](docs/test-cases/division/3-2_4bits_trace.png) |
+| 6 | Equal operands | 7 ÷ 7, 4 bits | Q `0001` (1), R `00000` (0), no correction | [result](docs/test-cases/division/7-7_4bits.png) · [trace](docs/test-cases/division/7-7_4bits_trace.png) |
+| 7 | Divide by 1 | 15 ÷ 1, 4 bits | Q `1111` (15), R `00000` (0), no correction | [result](docs/test-cases/division/15-1_4bits.png) · [trace](docs/test-cases/division/15-1_4bits_trace.png) |
+| 8 | Zero dividend | 0 ÷ 5, 4 bits | Q `0000` (0), R `00000` (0), corrected | [result](docs/test-cases/division/0-5_4bits.png) · [trace](docs/test-cases/division/0-5_4bits_trace.png) |
+| 9 | 64-bit | 18446744073709551615 ÷ 7, 64 bits | Q 2635249153387078802, R 1 | [result](docs/test-cases/division/18446744073709551615-7-64bits.png) · [trace](docs/test-cases/division/18446744073709551615-7-64bits_trace.png) |
+| 10 | Division by zero | 9 ÷ 0, 64 bits | "Division by zero" | [result](docs/test-cases/division/division-by-zero.png) |
+| 11 | Out of range | 16 ÷ 1, 4 bits | "Both operands must fit in 4 unsigned bits." | [result](docs/test-cases/division/out-of-range.png) |
+| 12 | Negative operand | -4 ÷ 2, 4 bits | "Negative value" | [result](docs/test-cases/division/negative-value.png) |
+| 13 | Not a number | 12a ÷ 1, 4 bits | "'12a' is not a whole decimal number." | [result](docs/test-cases/division/invalid_input.png) |
+
 ## Controls
 
 Click or tap a cabinet to enter. Tab focuses cabinet links, Left and Right move between them, and Enter opens the focused station. On portrait phones and tablets, the controls below the room move between stations. The return link and browser Back restore cabinet focus. Sound starts muted. The header offers ambient sound and fullscreen where supported. Reduced-motion preferences disable CRT sweeps, camera pans and entry zooms.
