@@ -62,7 +62,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
 
     trace = Trace(columns=["A", "Q", "M"])
 
-    # binary input to int
+    # Binary input to int
     dividend_val = int(dividend, 2) if fmt != "decimal" and isinstance(dividend, str) else dividend
     divisor_val = int(divisor, 2) if fmt != "decimal" and isinstance(divisor, str) else divisor
 
@@ -73,13 +73,13 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
         raise EngineError("Negative value")
 
     n = bits
-    n_op = n + 1  # A and M width (extra sign bit)
-    n_total = 2 * n + 1  # A:Q width
+    n_op = n + 1          # A and M width (extra sign bit)
+    n_total = 2 * n + 1   # A:Q width
     corrected = False
 
-    mask = (1 << n) - 1
-    mask_a = (1 << (n + 1)) - 1
-    sign_bit_a = 1 << n  # sign bit of A
+    mask = (1 << n) - 1           # Binary masking of operators
+    mask_a = (1 << (n + 1)) - 1   # Binary masking of A
+    sign_bit_a = 1 << n           # Sign bit of A
 
     if dividend_val > mask or divisor_val > mask:
       raise EngineError(f"Both operands must fit in {n} unsigned bits.")  
@@ -87,9 +87,9 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
     dividend = dividend_val & mask
     divisor = divisor_val & mask
 
-    A = 0 & mask_a
-    Q = dividend
-    M = divisor
+    A = 0 & mask_a    # n-bit accumulator
+    Q = dividend      # n-bit quotient register
+    M = divisor       # n-bit divisor
 
     trace.add(
         "Init",
@@ -105,10 +105,10 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
     for i in range(n):
         cycle_no = i + 1
 
-        # sign of A before shift
+        # Sign of A before shift
         was_negative = bool(A & sign_bit_a)
 
-        # shift AQ left
+        # Shift AQ left
         msb_q = (Q >> (n - 1)) & 1
         A = ((A << 1) | msb_q) & mask_a
         Q = (Q << 1) & mask
@@ -124,7 +124,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
             highlight=["A", "Q"]
         )
 
-        # A < 0: add, else subtract
+        # A < 0: add M, else subtract
         if was_negative:
             A = (A + M) & mask_a
             op = "A + M"
@@ -132,7 +132,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
             A = (A - M) & mask_a
             op  = "A - M"
 
-        # Q0 = 1 if A >= 0
+        # Q0 = ~A
         Q0 = 0 if A & sign_bit_a else 1
         Q |= Q0
 
