@@ -17,6 +17,8 @@ Open the local URL printed by Vite. Run `npm run build` to type-check the TypeSc
 
 ## Python engine
 
+### Frontend and Computational Engine Integration
+
 ```
  browser form ──JSON──▶ src/python/bridge.ts ──▶ engine/api.py dispatch()
                                                      │
@@ -25,10 +27,9 @@ Open the local URL printed by Vite. Run `npm run build` to type-check the TypeSc
  screen (result + TraceViewer) ◀──JSON── {"ok", "error", "result", "columns", "steps"}
 ```
 
-1. A cabinet screen (`src/simulators/*Sim.tsx`) calls `runEngine("multiply", {...})`.
-2. `bridge.ts` loads Pyodide (CPython compiled to WebAssembly) once, copies `engine/*.py` into its virtual disk and calls `engine.api.dispatch(name, json_string)`.
-3. Python validates input and returns one JSON string. Operands, binary registers and decimal results cross the bridge as strings to preserve precision and leading zeros. Result metadata such as the bit width can be numeric.
-4. The screen shows `result`, and `TraceViewer` plays back `steps` with Reset, Prev, Play/Pause, Next and Show all.
+The React/TypeScript cabinet screens submit inputs through `src/simulators/useSimulation.ts`, which calls `runEngine()` in `src/python/bridge.ts`. The bridge loads Pyodide (CPython compiled to WebAssembly) once, mounts Vite-bundled Python sources in its virtual filesystem, and passes JSON inputs to `dispatch()` in `engine/api.py`. The dispatcher selects the corresponding `run()` function in `engine/conversion.py`, `engine/multiplication.py`, or `engine/division.py` for validation and computation. Calculations run entirely in the browser; only static assets and the Pyodide runtime are downloaded, with no separate backend server.
+
+`engine/common.py` provides `Trace`, `success()`, and `failure()` to package results, errors, register columns, and execution steps. The dispatcher returns a JSON string, which the bridge parses into the response described by `src/python/types.ts`; operands, binary registers, and decimal results remain strings to preserve precision and leading zeros. The hook stores this response, the cabinet screens render results inside `src/simulators/SimulationConsole.tsx`, and the console passes `columns` and `steps` to `src/simulators/TraceViewer.tsx` for playback and a step-by-step table with highlighted register changes.
 
 Run the same code from a terminal (Python 3.12+ recommended; Pyodide runs 3.13):
 
