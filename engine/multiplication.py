@@ -68,9 +68,12 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
     no-operation row and the shift row (1 + 2n rows). Register cells are 0/1
     strings with no spaces; "Q-1" is a single "0" or "1".
     """
+
+    # Validate the 'bits' parameter and input operands based on the format.
     if not isinstance(bits, int) or isinstance(bits, bool) or not MIN_BITS <= bits <= MAX_BITS:
         raise EngineError(f"Data size must be between {MIN_BITS} and {MAX_BITS} bits.")
 
+    # If input format is decimal, validate that the operands are integers and within the allowed range.
     if fmt == "decimal":
         if not isinstance(multiplicand, int) or isinstance(multiplicand, bool):
             raise EngineError("Decimal operands must be whole numbers.")
@@ -78,6 +81,7 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
             raise EngineError("Decimal operands must be whole numbers.")
         multiplicand_value = multiplicand
         multiplier_value = multiplier
+    # If input format is binary, validate that the operands are strings containing only 0 and 1, and within the allowed bit length.
     elif fmt == "binary":
         if not isinstance(multiplicand, str) or not multiplicand or any(bit not in "01" for bit in multiplicand):
             raise EngineError("Multiplicand must be a binary number (use only 0 and 1).")
@@ -87,11 +91,15 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
             raise EngineError(f"Multiplicand is longer than {bits} bits.")
         if len(multiplier) > bits:
             raise EngineError(f"Multiplier is longer than {bits} bits.")
+
+        # Pad the binary strings to the specified bit length and convert to signed integer values.
         multiplicand = multiplicand.zfill(bits)
         multiplier = multiplier.zfill(bits)
         multiplicand_value = int(multiplicand, 2)
         multiplier_value = int(multiplier, 2)
         half = 1 << (bits - 1)
+
+        # Convert the padded binary strings to signed integer values.
         if multiplicand_value >= half:
             multiplicand_value -= (1 << bits)
         if multiplier_value >= half:
@@ -99,6 +107,7 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
     else:
         raise EngineError(f"Unknown input format '{fmt}'.")
 
+    # Calculate the limit for the signed integer range based on the bit width.
     limit = 1 << (bits - 1)
     if not -limit <= multiplicand_value <= limit - 1:
         raise EngineError(f"Multiplicand must be between {-limit} and {limit - 1} for {bits} bits.")
@@ -126,6 +135,7 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
             "M": m_bits,
         }
 
+    # Initialize the trace for the multiplication process.
     trace = Trace(columns=["A", "Q", "Q-1", "M"])
     trace.add(
         "Initialize",
@@ -134,9 +144,11 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
         highlight=["A", "Q", "Q-1", "M"],
     )
 
+    # Perform the multiplication using the Booth's algorithm for signed integers.
     for cycle in range(1, bits + 1):
         pair = (quotient & 1, q_minus_1)
 
+        # Determine the action based on the current pair of Q0 and Q-1 according to Booth's algorithm.
         if pair == (1, 0):
             accumulator -= multiplicand_value
             action, highlight = "Q0 Q-1 = 10, A - M.", ["A"]
@@ -145,10 +157,11 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
             action, highlight = "Q0 Q-1 = 01, A + M.", ["A"]
         else:
             action, highlight = f"Q0 Q-1 = {pair[0]}{pair[1]}, no operation.", []
-
+        # Record the action taken in the trace for this cycle.
         trace.add(f"Cycle {cycle}", action, regs(), highlight=highlight)
 
         # Arithmetic shift right of A:Q:Q-1 (Python's >> on a signed int keeps the sign).
+        # Update Q-1 with the previous least significant bit of Q before the shift.
         q_minus_1 = quotient & 1
         quotient = ((accumulator & 1) << (bits - 1)) | (quotient >> 1)
         accumulator >>= 1
@@ -164,6 +177,7 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
     product_signed = (accumulator << bits) + quotient
     product_binary_unsigned = product_signed & ((1 << (2 * bits)) - 1)
 
+    # result dictionary containing the final product and input operands in both decimal and binary formats.
     result = {
         "bits": bits,
         "multiplicand": {
