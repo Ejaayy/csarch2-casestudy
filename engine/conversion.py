@@ -27,29 +27,15 @@ def convert(value: int, bits: int) -> dict:
     u_min = 0
     u_max = (1 << bits) - 1
     u_ok = u_min <= value <= u_max
-    u_bin = format(value, f"0{bits}b") if u_ok else None
-
-    unsigned = {
-        "ok": u_ok,
-        "binary": u_bin,
-        "min": str(u_min),
-        "max": str(u_max),
-        "error": None if u_ok else f"{value} is outside unsigned {bits}-bit range ({u_min} to {u_max}).",
-    }
+    u_error = None if u_ok else f"{value} is outside unsigned {bits}-bit range ({u_min} to {u_max})."
+    u_bin = None
 
     # Signed two's complement range: [-2^(bits-1), 2^(bits-1) - 1]
     s_min = -(1 << (bits - 1))
     s_max = (1 << (bits - 1)) - 1
     s_ok = s_min <= value <= s_max
-    s_bin = format(value if value >= 0 else (1 << bits) + value, f"0{bits}b") if s_ok else None
-
-    signed = {
-        "ok": s_ok,
-        "binary": s_bin,
-        "min": str(s_min),
-        "max": str(s_max),
-        "error": None if s_ok else f"{value} is outside signed {bits}-bit range ({s_min} to {s_max}).",
-    }
+    s_error = None if s_ok else f"{value} is outside signed {bits}-bit range ({s_min} to {s_max})."
+    s_bin = None
 
     trace = Trace(columns=["Quotient", "Remainder", "Binary"])
     trace.add(
@@ -98,7 +84,8 @@ def convert(value: int, bits: int) -> dict:
             highlight=["Binary"],
         )
 
-        if u_ok and u_bin is not None:
+        if u_ok:
+            u_bin = padded_mag
             trace.add(
                 "Unsigned",
                 f"Unsigned {bits}-bit representation of {value}",
@@ -106,10 +93,11 @@ def convert(value: int, bits: int) -> dict:
                 highlight=["Binary"],
             )
         else:
-            trace.add("Unsigned", unsigned["error"])
+            trace.add("Unsigned", u_error)
 
-        if s_ok and s_bin is not None:
+        if s_ok:
             if value >= 0:
+                s_bin = padded_mag
                 trace.add(
                     "Signed",
                     "Non-negative value: signed matches unsigned",
@@ -124,6 +112,16 @@ def convert(value: int, bits: int) -> dict:
                     {"Binary": ones_comp},
                     highlight=["Binary"],
                 )
+
+                # add 1: going right to left, 1s become 0s until the first 0 becomes 1
+                result_bits = list(ones_comp)
+                i = bits - 1
+                while result_bits[i] == "1":
+                    result_bits[i] = "0"
+                    i -= 1
+                result_bits[i] = "1"
+                s_bin = "".join(result_bits)
+
                 trace.add(
                     "2's complement",
                     "Add 1 to get final signed representation",
@@ -131,7 +129,22 @@ def convert(value: int, bits: int) -> dict:
                     highlight=["Binary"],
                 )
         else:
-            trace.add("Signed", signed["error"])
+            trace.add("Signed", s_error)
+
+    unsigned = {
+        "ok": u_ok,
+        "binary": u_bin,
+        "min": str(u_min),
+        "max": str(u_max),
+        "error": u_error,
+    }
+    signed = {
+        "ok": s_ok,
+        "binary": s_bin,
+        "min": str(s_min),
+        "max": str(s_max),
+        "error": s_error,
+    }
 
     result = {
         "value": str(value),
