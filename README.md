@@ -5,7 +5,7 @@ An interactive pixel-art arcade for De La Salle University's CSARCH2 Machine 1 p
 ![Desktop arcade room](docs/screenshots/arcade-desktop.png)
 
 ## Deployment Link
-www.https://csarch2-casestudy.vercel.app
+https://csarch2-casestudy.vercel.app
 
 ## Youtube Demo Video
 https://youtu.be/fETzrNyqBaw
