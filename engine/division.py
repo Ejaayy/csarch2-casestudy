@@ -7,7 +7,7 @@ Spec (Machine 1, item 2)
           binary, and a data size n (bits)
   Output: the step-by-step solution and the final result
 
-Hand-solved example to check your trace against (n = 4, 11 / 3):
+Hand-solved example to check a sample against (n = 4, 11 / 3):
      A     Q     action
      00000 1011  initialize
      00001 011_  cycle 1: shift
@@ -20,7 +20,7 @@ Hand-solved example to check your trace against (n = 4, 11 / 3):
      00010 0011  cycle 4: A - M, Q0 = 1
      -> quotient 0011 = 3, remainder 00010 = 2
 
-run() only reads the input and checks its syntax. Everything else is yours.
+run() only reads the input and checks its syntax.
 """
 
 from __future__ import annotations
@@ -41,14 +41,13 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
     """Return success(result, trace).
 
     Operands: an int when fmt == "decimal", a string of 0/1 digits when
-    fmt == "binary". Converting them to registers, checking that they fit, and
-    rejecting division by zero are your job. Raise EngineError("<friendly
-    message>") for invalid input. Negative operands: see team decision D2.
+    fmt == "binary". Raise EngineError("<friendly
+    message>") for invalid input. Negative operands: rejected
 
     Required result format:
 
         {
-          "bits": <n as an int>,
+          "bits": <2n + 1, the width of A:Q (A is n + 1 bits)>,
           "dividend":  {"decimal": "<str>", "binary": "<n-bit 0/1 string>"},
           "divisor":   {"decimal": "<str>", "binary": "<n-bit 0/1 string>"},
           "quotient":  {"decimal": "<str>", "binary": "<n-bit 0/1 string>"},
@@ -63,6 +62,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
 
     trace = Trace(columns=["A", "Q", "M"])
 
+    # binary input to int
     dividend_val = int(dividend, 2) if fmt != "decimal" and isinstance(dividend, str) else dividend
     divisor_val = int(divisor, 2) if fmt != "decimal" and isinstance(divisor, str) else divisor
 
@@ -72,15 +72,15 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
     if dividend_val < 0 or divisor_val < 0:
         raise EngineError("Negative value")
 
-    n = bits    
-    n_op = n + 1
-    n_total = 2 * n + 1
+    n = bits
+    n_op = n + 1  # A and M width (extra sign bit)
+    n_total = 2 * n + 1  # A:Q width
     corrected = False
 
     mask = (1 << n) - 1
     mask_a = (1 << (n + 1)) - 1
-    sign_bit_a = 1 << n
-    
+    sign_bit_a = 1 << n  # sign bit of A
+
     if dividend_val > mask or divisor_val > mask:
       raise EngineError(f"Both operands must fit in {n} unsigned bits.")  
 
@@ -105,7 +105,10 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
     for i in range(n):
         cycle_no = i + 1
 
+        # sign of A before shift
         was_negative = bool(A & sign_bit_a)
+
+        # shift AQ left
         msb_q = (Q >> (n - 1)) & 1
         A = ((A << 1) | msb_q) & mask_a
         Q = (Q << 1) & mask
@@ -121,6 +124,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
             highlight=["A", "Q"]
         )
 
+        # A < 0: add, else subtract
         if was_negative:
             A = (A + M) & mask_a
             op = "A + M"
@@ -128,6 +132,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
             A = (A - M) & mask_a
             op  = "A - M"
 
+        # Q0 = 1 if A >= 0
         Q0 = 0 if A & sign_bit_a else 1
         Q |= Q0
 
@@ -142,6 +147,7 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
             highlight=["A", "Q"]
         ) 
 
+    # correction: A < 0 at the end, add M back
     if A & sign_bit_a:
         A = (A + M) & mask_a
         corrected = True
