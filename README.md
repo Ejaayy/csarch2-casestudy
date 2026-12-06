@@ -34,7 +34,7 @@ Run the same code from a terminal (Python 3.12+ recommended; Pyodide runs 3.13):
 
 ```sh
 python -m engine convert value=-5 bits=8
-python -m engine multiply multiplicand=13 multiplier=11 format=decimal bits=4
+python -m engine multiply multiplicand=5 multiplier=-3 format=decimal bits=4
 python -m engine divide dividend=1011 divisor=11 format=binary bits=4
 python -m unittest -v            # all tests
 python -m unittest tests.test_division -v

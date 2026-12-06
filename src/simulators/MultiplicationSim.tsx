@@ -7,8 +7,8 @@ import { useSimulation } from "./useSimulation";
 
 export function MultiplicationSim() {
   const sim = useSimulation("multiply");
-  const [multiplicand, setMultiplicand] = useState("13");
-  const [multiplier, setMultiplier] = useState("11");
+  const [multiplicand, setMultiplicand] = useState("5");
+  const [multiplier, setMultiplier] = useState("-3");
   const [format, setFormat] = useState<OperandFormat>("decimal");
   const [bits, setBits] = useState("4");
 
