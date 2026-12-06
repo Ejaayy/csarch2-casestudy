@@ -23,24 +23,120 @@ def run(payload: dict) -> dict:
 
 
 def convert(value: int, bits: int) -> dict:
-    """Return success(result, trace).
+    # Unsigned range: [0, 2^bits - 1]
+    u_min = 0
+    u_max = (1 << bits) - 1
+    u_ok = u_min <= value <= u_max
+    u_bin = format(value, f"0{bits}b") if u_ok else None
 
-    Required result format (the website and tests read these exact keys):
+    unsigned = {
+        "ok": u_ok,
+        "binary": u_bin,
+        "min": str(u_min),
+        "max": str(u_max),
+        "error": None if u_ok else f"{value} is outside unsigned {bits}-bit range ({u_min} to {u_max}).",
+    }
 
-        {
-          "value": "<value as a string>",
-          "bits": <bits as an int>,
-          "unsigned": {"ok": bool, "binary": "<bits-wide 0/1 string>" or None,
-                       "min": "<smallest allowed value>", "max": "<largest allowed value>",
-                       "error": "<message>" or None},
-          "signed":   { same keys as "unsigned" }
-        }
+    # Signed two's complement range: [-2^(bits-1), 2^(bits-1) - 1]
+    s_min = -(1 << (bits - 1))
+    s_max = (1 << (bits - 1)) - 1
+    s_ok = s_min <= value <= s_max
+    s_bin = format(value if value >= 0 else (1 << bits) + value, f"0{bits}b") if s_ok else None
 
-    * "binary" is the full fixed-width word with no spaces (the website groups it).
-    * When a representation is out of range: ok False, binary None, error set.
-    * All numbers inside the result are strings except "bits".
+    signed = {
+        "ok": s_ok,
+        "binary": s_bin,
+        "min": str(s_min),
+        "max": str(s_max),
+        "error": None if s_ok else f"{value} is outside signed {bits}-bit range ({s_min} to {s_max}).",
+    }
 
-    Steps (recommended for the video): record your working with a Trace,
-    e.g. columns ["Quotient", "Remainder"].
-    """
-    raise NotImplementedError("conversion.convert() - Cabinet 01")
+    trace = Trace(columns=["Quotient", "Remainder", "Binary"])
+    trace.add(
+        "Range check",
+        f"Check {value} against {bits}-bit unsigned and signed limits",
+        note=(
+            f"Unsigned: [{u_min}, {u_max}] ({'OK' if u_ok else 'out of range'}) | "
+            f"Signed: [{s_min}, {s_max}] ({'OK' if s_ok else 'out of range'})"
+        ),
+    )
+
+    # Only trace bit construction if at least one representation fits
+    if u_ok or s_ok:
+        magnitude = abs(value)
+        if magnitude == 0:
+            raw_bin = "0"
+            trace.add(
+                "Divide by 2",
+                "0 ÷ 2 = 0, remainder 0",
+                {"Quotient": "0", "Remainder": "0", "Binary": "0"},
+                highlight=["Remainder", "Binary"],
+            )
+        else:
+            q = magnitude
+            digits: list[str] = []
+            step_num = 1
+            while q > 0:
+                prev_q = q
+                q, rem = divmod(q, 2)
+                digits.append(str(rem))
+                partial = "".join(reversed(digits))
+                trace.add(
+                    f"Div {step_num}",
+                    f"{prev_q} ÷ 2 = {q}, remainder {rem}",
+                    {"Quotient": str(q), "Remainder": str(rem), "Binary": partial},
+                    highlight=["Remainder", "Binary"],
+                )
+                step_num += 1
+            raw_bin = "".join(reversed(digits))
+
+        padded_mag = raw_bin.zfill(bits)
+        trace.add(
+            "Zero-pad",
+            f"Pad |{value}| to {bits} bits",
+            {"Binary": padded_mag},
+            highlight=["Binary"],
+        )
+
+        if u_ok and u_bin is not None:
+            trace.add(
+                "Unsigned",
+                f"Unsigned {bits}-bit representation of {value}",
+                {"Binary": u_bin},
+                highlight=["Binary"],
+            )
+        else:
+            trace.add("Unsigned", unsigned["error"])
+
+        if s_ok and s_bin is not None:
+            if value >= 0:
+                trace.add(
+                    "Signed",
+                    "Non-negative value: signed matches unsigned",
+                    {"Binary": s_bin},
+                    highlight=["Binary"],
+                )
+            else:
+                ones_comp = "".join("1" if b == "0" else "0" for b in padded_mag)
+                trace.add(
+                    "1's complement",
+                    "Invert all bits of padded magnitude",
+                    {"Binary": ones_comp},
+                    highlight=["Binary"],
+                )
+                trace.add(
+                    "2's complement",
+                    "Add 1 to get final signed representation",
+                    {"Binary": s_bin},
+                    highlight=["Binary"],
+                )
+        else:
+            trace.add("Signed", signed["error"])
+
+    result = {
+        "value": str(value),
+        "bits": bits,
+        "unsigned": unsigned,
+        "signed": signed,
+    }
+    return success(result, trace)
