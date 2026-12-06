@@ -83,78 +83,87 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
             raise EngineError("Multiplicand must be a binary number (use only 0 and 1).")
         if not isinstance(multiplier, str) or not multiplier or any(bit not in "01" for bit in multiplier):
             raise EngineError("Multiplier must be a binary number (use only 0 and 1).")
+        if len(multiplicand) > bits:
+            raise EngineError(f"Multiplicand is longer than {bits} bits.")
+        if len(multiplier) > bits:
+            raise EngineError(f"Multiplier is longer than {bits} bits.")
+        multiplicand = multiplicand.zfill(bits)
+        multiplier = multiplier.zfill(bits)
         multiplicand_value = int(multiplicand, 2)
         multiplier_value = int(multiplier, 2)
+        half = 1 << (bits - 1)
+        if multiplicand_value >= half:
+            multiplicand_value -= (1 << bits)
+        if multiplier_value >= half:
+            multiplier_value -= (1 << bits)
     else:
         raise EngineError(f"Unknown input format '{fmt}'.")
 
-    limit = 1 << bits
-    if not 0 <= multiplicand_value < limit:
-        raise EngineError(f"Multiplicand must be between 0 and {limit - 1} for {bits} bits.")
-    if not 0 <= multiplier_value < limit:
-        raise EngineError(f"Multiplier must be between 0 and {limit - 1} for {bits} bits.")
+    limit = 1 << (bits - 1)
+    if not -limit <= multiplicand_value <= limit - 1:
+        raise EngineError(f"Multiplicand must be between {-limit} and {limit - 1} for {bits} bits.")
+    if not -limit <= multiplier_value <= limit - 1:
+        raise EngineError(f"Multiplier must be between {-limit} and {limit - 1} for {bits} bits.")
 
-    multiplicand_binary = format(multiplicand_value, f"0{bits}b")
-    multiplier_binary = format(multiplier_value, f"0{bits}b")
+    multiplicand_binary = format(multiplicand_value & ((1 << bits) - 1), f"0{bits}b")
+    multiplier_binary = format(multiplier_value & ((1 << bits) - 1), f"0{bits}b")
 
-    carry = 0
+    mask = (1 << bits) - 1
+
+    # A is kept as a true signed value (not wrapped to n bits). A - M or A + M can
+    # overflow n bits (e.g. A - (-8) = +8 at 4 bits), and the arithmetic right shift
+    # must copy the *true* sign. The n-bit pattern is only used for display.
     accumulator = 0
-    quotient = multiplier_value
-    trace = Trace(columns=["C", "A", "Q", "M"])
+    quotient = multiplier_value & mask
+    q_minus_1 = 0
+    m_bits = multiplicand_binary
+
+    def regs() -> dict:
+        return {
+            "A": format(accumulator & mask, f"0{bits}b"),
+            "Q": format(quotient, f"0{bits}b"),
+            "Q-1": str(q_minus_1),
+            "M": m_bits,
+        }
+
+    trace = Trace(columns=["A", "Q", "Q-1", "M"])
     trace.add(
         "Initialize",
         "Load the multiplicand into M and the multiplier into Q.",
-        {
-            "C": "0",
-            "A": format(accumulator, f"0{bits}b"),
-            "Q": format(quotient, f"0{bits}b"),
-            "M": multiplicand_binary,
-        },
-        highlight=["C", "A", "Q", "M"],
+        regs(),
+        highlight=["A", "Q", "Q-1", "M"],
     )
 
     for cycle in range(1, bits + 1):
-        if quotient & 1:
-            total = accumulator + multiplicand_value
-            carry = total >> bits
-            accumulator = total & (limit - 1)
-            add_action = "Q0 = 1, add M to A."
-            add_highlight = ["C", "A"]
+        pair = (quotient & 1, q_minus_1)
+
+        if pair == (1, 0):
+            accumulator -= multiplicand_value
+            action, highlight = "Q0 Q-1 = 10, A - M.", ["A"]
+        elif pair == (0, 1):
+            accumulator += multiplicand_value
+            action, highlight = "Q0 Q-1 = 01, A + M.", ["A"]
         else:
-            carry = 0
-            add_action = "Q0 = 0, no addition."
-            add_highlight = []
+            action, highlight = f"Q0 Q-1 = {pair[0]}{pair[1]}, no operation.", []
+
+        trace.add(f"Cycle {cycle}", action, regs(), highlight=highlight)
+
+        # Arithmetic shift right of A:Q:Q-1 (Python's >> on a signed int keeps the sign).
+        q_minus_1 = quotient & 1
+        quotient = ((accumulator & 1) << (bits - 1)) | (quotient >> 1)
+        accumulator >>= 1
 
         trace.add(
             f"Cycle {cycle}",
-            add_action,
-            {
-                "C": str(carry),
-                "A": format(accumulator, f"0{bits}b"),
-                "Q": format(quotient, f"0{bits}b"),
-                "M": multiplicand_binary,
-            },
-            highlight=add_highlight,
+            "Shift A:Q:Q-1 right by one bit.",
+            regs(),
+            highlight=["A", "Q", "Q-1"],
         )
 
-        combined = (carry << (2 * bits)) | (accumulator << bits) | quotient
-        combined >>= 1
-        carry = combined >> (2 * bits)
-        accumulator = (combined >> bits) & (limit - 1)
-        quotient = combined & (limit - 1)
-        trace.add(
-            f"Cycle {cycle}",
-            "Shift C:A:Q right by one bit.",
-            {
-                "C": str(carry),
-                "A": format(accumulator, f"0{bits}b"),
-                "Q": format(quotient, f"0{bits}b"),
-                "M": multiplicand_binary,
-            },
-            highlight=["C", "A", "Q"],
-        )
+    # After n cycles A is back in n-bit signed range, so A:Q is the 2n-bit product.
+    product_signed = (accumulator << bits) + quotient
+    product_binary_unsigned = product_signed & ((1 << (2 * bits)) - 1)
 
-    product = (accumulator << bits) | quotient
     result = {
         "bits": bits,
         "multiplicand": {
@@ -166,8 +175,8 @@ def multiply(multiplicand: int | str, multiplier: int | str, fmt: str, bits: int
             "binary": multiplier_binary,
         },
         "product": {
-            "decimal": str(product),
-            "binary": format(product, f"0{2 * bits}b"),
+            "decimal": str(product_signed),
+            "binary": format(product_binary_unsigned, f"0{2 * bits}b"),
         },
     }
     return success(result, trace)
