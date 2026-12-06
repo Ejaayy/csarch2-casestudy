@@ -1,44 +1,49 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import musicUrl from "../../Pixel Adventure.mp3";
+
 export function AudioControl() {
-  const context = useRef<AudioContext | null>(null);
+  const music = useRef<HTMLAudioElement | null>(null);
   const [enabled, setEnabled] = useState(false);
-  useEffect(
-    () => () => {
-      void context.current?.close();
-    },
-    [],
-  );
+  useEffect(() => {
+    const audio = music.current;
+    return () => audio?.pause();
+  }, []);
+
   async function toggle() {
-    if (context.current) {
-      await context.current.close();
-      context.current = null;
-      setEnabled(false);
+    const audio = music.current;
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
       return;
     }
-    const audio = new AudioContext();
-    context.current = audio;
-    for (const frequency of [55, 82.41, 110.2]) {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0, audio.currentTime);
-      gain.gain.linearRampToValueAtTime(0.012, audio.currentTime + 0.6);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start();
+    audio.volume = 0.08;
+    try {
+      await audio.play();
+    } catch {
+      if (audio.paused) setEnabled(false);
     }
-    await audio.resume();
-    setEnabled(true);
   }
   return (
-    <button
-      className="sound"
-      aria-label="Ambient sound"
-      aria-pressed={enabled}
-      onClick={toggle}
-    >
-      <Icon name={enabled ? "sound" : "muted"} />
-      SOUND {enabled ? "ON" : "OFF"}
-    </button>
+    <>
+      <audio
+        ref={music}
+        src={musicUrl}
+        loop
+        preload="none"
+        onPlay={() => setEnabled(true)}
+        onPause={() => setEnabled(false)}
+        onError={() => setEnabled(false)}
+      />
+      <button
+        className="sound"
+        aria-label="Background music"
+        aria-pressed={enabled}
+        onClick={toggle}
+      >
+        <Icon name={enabled ? "sound" : "muted"} />
+        SOUND {enabled ? "ON" : "OFF"}
+      </button>
+    </>
   );
 }
