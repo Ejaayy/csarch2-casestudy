@@ -60,4 +60,110 @@ def divide(dividend: int | str, divisor: int | str, fmt: str, bits: int) -> dict
     the example above (1 + 2n rows), plus one more row if the correction ran.
     A and M are shown n + 1 bits wide; show the empty Q0 slot after a shift as "_".
     """
-    raise NotImplementedError("division.divide() - Cabinet 03")
+
+    trace = Trace(columns=["A", "Q", "M"])
+
+    dividend_val = int(dividend, 2) if fmt != "decimal" and isinstance(dividend, str) else dividend
+    divisor_val = int(divisor, 2) if fmt != "decimal" and isinstance(divisor, str) else divisor
+
+    if divisor_val == 0:
+        raise EngineError("Division by zero")
+
+    if dividend_val < 0 or divisor_val < 0:
+        raise EngineError("Negative value")
+
+    n = bits    
+    n_op = n + 1
+    n_total = 2 * n + 1
+    corrected = False
+
+    mask = (1 << n) - 1
+    mask_a = (1 << (n + 1)) - 1
+    sign_bit_a = 1 << n
+    
+    if dividend_val > mask or divisor_val > mask:
+      raise EngineError(f"Both operands must fit in {n} unsigned bits.")  
+
+    dividend = dividend_val & mask
+    divisor = divisor_val & mask
+
+    A = 0 & mask_a
+    Q = dividend
+    M = divisor
+
+    trace.add(
+        "Init",
+        "Initialize values for Q, M, and A",
+        { 
+            "A": f"{A:0{n_op}b}", 
+            "Q": f"{Q:0{n}b}", 
+            "M": f"{M:0{n_op}b}" 
+        },
+        highlight=["A", "Q"]
+    )
+
+    for i in range(n):
+        cycle_no = i + 1
+
+        was_negative = bool(A & sign_bit_a)
+        msb_q = (Q >> (n - 1)) & 1
+        A = ((A << 1) | msb_q) & mask_a
+        Q = (Q << 1) & mask
+
+        trace.add(
+            f"{cycle_no} shift",
+            f"Shift left of AQ for cycle count {cycle_no}",
+            { 
+                "A": f"{A:0{n_op}b}", 
+                "Q": f"{Q:0{n}b}"[:-1] + "_", 
+                "M": f"{M:0{n_op}b}" 
+            },
+            highlight=["A", "Q"]
+        )
+
+        if was_negative:
+            A = (A + M) & mask_a
+            op = "A + M"
+        else:
+            A = (A - M) & mask_a
+            op  = "A - M"
+
+        Q0 = 0 if A & sign_bit_a else 1
+        Q |= Q0
+
+        trace.add(
+            f"{cycle_no} {op}",
+            f"Operation of cycle count {cycle_no} = {op}; Q0 = {Q0}",
+            { 
+                "A": f"{A:0{n_op}b}", 
+                "Q": f"{Q:0{n}b}", 
+                "M": f"{M:0{n_op}b}" 
+            },
+            highlight=["A", "Q"]
+        ) 
+
+    if A & sign_bit_a:
+        A = (A + M) & mask_a
+        corrected = True
+
+        trace.add(
+            "Correct",
+            "Correction of A",
+            { 
+                "A": f"{A:0{n_op}b}", 
+                "Q": f"{Q:0{n}b}", 
+                "M": f"{M:0{n_op}b}" 
+            },
+            highlight=["A", "Q"]
+        )
+
+    result = {
+        "bits": n_total,
+        "dividend": { "decimal": str(dividend), "binary": f"{dividend:0{n}b}" },
+        "divisor": { "decimal": str(divisor), "binary": f"{divisor:0{n}b}" },
+        "quotient": { "decimal": str(Q), "binary": f"{Q:0{n}b}" },
+        "remainder": { "decimal": str(A), "binary": f"{A:0{n_op}b}" },
+        "corrected": corrected
+    }
+
+    return success(result, trace)
