@@ -1,14 +1,12 @@
 # Contributing
 
-## Where your code goes
-
 | Role | Python (the math) | Screen (the UI) | Done when |
 | --- | --- | --- | --- |
-| Cabinet 01 · Integer conversion | `engine/conversion.py` → `convert()` | `src/simulators/ConversionSim.tsx` | `python -m unittest tests.test_conversion` passes |
-| Cabinet 02 · Multiplication | `engine/multiplication.py` → `multiply()` | `src/simulators/MultiplicationSim.tsx` | `python -m unittest tests.test_multiplication` passes |
-| Cabinet 03 · Division | `engine/division.py` → `divide()` | `src/simulators/DivisionSim.tsx` | `python -m unittest tests.test_division` passes |
-| Design & integration | — | `src/style.css`, `src/simulators/simulators.css`, `src/components/` | Site deployed, all three screens styled |
-| QA, docs & video | adds cases to `tests/` | screenshots in `docs/screenshots/` | README analysis, video link and deployment link in place |
+| Cabinet 01 · Integer conversion (Magbitang) | `engine/conversion.py` → `convert()` | `src/simulators/ConversionSim.tsx` | `python -m unittest tests.test_conversion` passes |
+| Cabinet 02 · Multiplication (Tan) | `engine/multiplication.py` → `multiply()` | `src/simulators/MultiplicationSim.tsx` | `python -m unittest tests.test_multiplication` passes |
+| Cabinet 03 · Division (Aquino) | `engine/division.py` → `divide()` | `src/simulators/DivisionSim.tsx` | `python -m unittest tests.test_division` passes |
+| Design & integration (Paingan) | — | `src/style.css`, `src/simulators/simulators.css`, `src/components/` | Site deployed, all three screens styled |
+| QA, docs & video (Dolot) | adds cases to `tests/` | screenshots in `docs/screenshots/` | README analysis, video link and deployment link in place |
 
 Shared plumbing: `engine/common.py` (input syntax checks, `EngineError`, `Trace`, `success`), `engine/api.py`, `src/python/bridge.ts`, `src/simulators/TraceViewer.tsx`. It contains no conversion or arithmetic logic. Change it only after telling the team; every cabinet depends on it.
 
